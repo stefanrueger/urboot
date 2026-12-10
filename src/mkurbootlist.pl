@@ -9,8 +9,8 @@
 # meta-author Stefan Rueger
 # Published under GNU General Public License, version 3 (GPL-3.0)
 #
-# v 1.31
-# 02.04.2026
+# v 1.32
+# 10.12.2026
 
 use strict;
 use warnings;
@@ -19,7 +19,7 @@ use File::Basename;
 
 my $progname = basename($0);
 
-my $ver = 'v 1.31';
+my $ver = 'v 1.32';
 
 my $Usage = <<"END_USAGE";
 Syntax: $progname
@@ -287,14 +287,19 @@ for my $pp (@blpaths) {
   my $desc = "${name}_";
   $desc =~ s/_uart/-uart/;
   $desc =~ s/_alt/-alt/;
+  $desc =~ s/ee_ce_u0_hw_$/ee-ce-u0-hw/;
   $desc =~ s/ee_ce_u4_hw_$/ee-ce-u4-hw/;
   $desc =~ s/ee_ce_hw_$/ee-ce-hw/;
   $desc =~ s/ee_hw_$/ee-hw/;
   $desc =~ s/ce_hw_$/ce-hw/;
   $desc =~ s/hw_$/hw/;
+  $desc =~ s/pr_ee_ce_u0_$/pr-ee-ce-u0/;
   $desc =~ s/pr_ee_ce_u4_$/pr-ee-ce-u4/;
+  $desc =~ s/pr_ee_u0_$/pr-ee-u0/;
   $desc =~ s/pr_ee_u4_$/pr-ee-u4/;
+  $desc =~ s/pr_ce_u0_$/pr-ce-u0/;
   $desc =~ s/pr_ce_u4_$/pr-ce-u4/;
+  $desc =~ s/pr_u0_$/pr-u0/;
   $desc =~ s/pr_u4_$/pr-u4/;
   $desc =~ s/pr_ce_$/pr-ce/;
   $desc =~ s/pr_ee_ce_$/pr-ee-ce/;
@@ -392,7 +397,9 @@ for (@iotypes) {
 print $ubc "\n};\n\n";
 
 # Configurations
-my @configs = qw(min pr pr_u4 pr_ee pr_ee_u4 pr_ce pr_ce_u4 pr_ee_ce pr_ee_ce_u4 hw ee_hw ce_hw ee_ce_hw ee_ce_u4_hw);
+
+my @configs = qw(min pr pr_u0 pr_u4 pr_ee pr_ee_u0 pr_ee_u4 pr_ce pr_ce_u0 pr_ce_u4 pr_ee_ce
+  pr_ee_ce_u0 pr_ee_ce_u4 hw ee_hw ce_hw ee_ce_hw ee_ce_u0_hw ee_ce_u4_hw);
 die "unforeseen configurations" if join("/", sort @configs) ne join("/", sort keys %config);
 
 printf $ubc "static const char *bltypes[%d] = {\n ", 0+@bltypes;
@@ -400,11 +407,11 @@ printf $ubc " \"%s\",", $_ for @bltypes;
 printf $ubc "\n};\n\n";
 
 printf $ubc "static const char *configs[%d] = {\n ", 0+@configs;
-printf $ubc " \"%s\",%s", $configs[$_], $_+1 == 9? "\n ": "" for (0..$#configs);
+printf $ubc " \"%s\",%s", $configs[$_], $_ == 6 || $_ == 12? "\n ": "" for (0..$#configs);
 printf $ubc "\n};\n\n";
 
 printf $ubc "enum {\n ";
-printf $ubc " U_%s,%s", uc $configs[$_], $_+1 == 9? "\n ": "" for (0..$#configs);
+printf $ubc " U_%s,%s", uc $configs[$_], , $_ == 6 || $_ == 12? "\n ": "" for (0..$#configs);
 printf $ubc "\n};\n\n";
 
 # Assign a uniqne number bln() to each path and sort @blpaths accordingly
@@ -654,43 +661,61 @@ static void urbootPutVersion8(char *buf, uint16_t *vertable) {
   return;
 }
 
-// Configuration of supported features: boil 32 combos down to those in configs table
-static const int urfeat[] = {   // u4 hw ce ee pr
-  U_MIN,                        //  0  0  0  0  0 // Can have more features space allowing
-  U_PR,                         //  0  0  0  0  1
-  U_PR_EE,                      //  0  0  0  1  0 // Use _pr for all but min, even if not set
-  U_PR_EE,                      //  0  0  0  1  1
-  U_PR_CE,                      //  0  0  1  0  0
-  U_PR_CE,                      //  0  0  1  0  1
-  U_PR_EE_CE,                   //  0  0  1  1  0
-  U_PR_EE_CE,                   //  0  0  1  1  1
+// Configuration of supported features: boil 48 combos down to those in configs table
+static const int urfeat[] = {   // u0 u4 hw ce ee pr
+  U_MIN,                        //  0  0  0  0  0  0 // Can have more features space allowing
+  U_PR,                         //  0  0  0  0  0  1
+  U_PR_EE,                      //  0  0  0  0  1  0 // Use _pr for all but min, even if not set
+  U_PR_EE,                      //  0  0  0  0  1  1
+  U_PR_CE,                      //  0  0  0  1  0  0
+  U_PR_CE,                      //  0  0  0  1  0  1
+  U_PR_EE_CE,                   //  0  0  0  1  1  0
+  U_PR_EE_CE,                   //  0  0  0  1  1  1
 
-  U_HW,                         //  0  1  0  0  0 // H/w bootloaders do not need vector protection
-  U_HW,                         //  0  1  0  0  1
-  U_EE_HW,                      //  0  1  0  1  0
-  U_EE_HW,                      //  0  1  0  1  1
-  U_CE_HW,                      //  0  1  1  0  0
-  U_CE_HW,                      //  0  1  1  0  1
-  U_EE_CE_HW,                   //  0  1  1  1  0
-  U_EE_CE_HW,                   //  0  1  1  1  1
+  U_HW,                         //  0  0  1  0  0  0 // H/w bootloaders do not need vector protection
+  U_HW,                         //  0  0  1  0  0  1
+  U_EE_HW,                      //  0  0  1  0  1  0
+  U_EE_HW,                      //  0  0  1  0  1  1
+  U_CE_HW,                      //  0  0  1  1  0  0
+  U_CE_HW,                      //  0  0  1  1  0  1
+  U_EE_CE_HW,                   //  0  0  1  1  1  0
+  U_EE_CE_HW,                   //  0  0  1  1  1  1
 
-  U_PR_U4,                      //  1  0  0  0  0
-  U_PR_U4,                      //  1  0  0  0  1
-  U_PR_EE_U4,                   //  1  0  0  1  0
-  U_PR_EE_U4,                   //  1  0  0  1  1
-  U_PR_CE_U4,                   //  1  0  1  0  0
-  U_PR_CE_U4,                   //  1  0  1  0  1
-  U_PR_EE_CE_U4,                //  1  0  1  1  0
-  U_PR_EE_CE_U4,                //  1  0  1  1  1
+  U_PR_U4,                      //  0  1  0  0  0  0 // U4 code in vector bootloader? Always protect reset
+  U_PR_U4,                      //  0  1  0  0  0  1
+  U_PR_EE_U4,                   //  0  1  0  0  1  0
+  U_PR_EE_U4,                   //  0  1  0  0  1  1
+  U_PR_CE_U4,                   //  0  1  0  1  0  0
+  U_PR_CE_U4,                   //  0  1  0  1  0  1
+  U_PR_EE_CE_U4,                //  0  1  0  1  1  0
+  U_PR_EE_CE_U4,                //  0  1  0  1  1  1
 
-  U_EE_CE_U4_HW,                //  1  1  0  0  0
-  U_EE_CE_U4_HW,                //  1  1  0  0  1
-  U_EE_CE_U4_HW,                //  1  1  0  1  0
-  U_EE_CE_U4_HW,                //  1  1  0  1  1
-  U_EE_CE_U4_HW,                //  1  1  1  0  0
-  U_EE_CE_U4_HW,                //  1  1  1  0  1
-  U_EE_CE_U4_HW,                //  1  1  1  1  0
-  U_EE_CE_U4_HW,                //  1  1  1  1  1
+  U_EE_CE_U4_HW,                //  0  1  1  0  0  0 // U4 code in h/w bootloader? Always go big
+  U_EE_CE_U4_HW,                //  0  1  1  0  0  1
+  U_EE_CE_U4_HW,                //  0  1  1  0  1  0
+  U_EE_CE_U4_HW,                //  0  1  1  0  1  1
+  U_EE_CE_U4_HW,                //  0  1  1  1  0  0
+  U_EE_CE_U4_HW,                //  0  1  1  1  0  1
+  U_EE_CE_U4_HW,                //  0  1  1  1  1  0
+  U_EE_CE_U4_HW,                //  0  1  1  1  1  1
+
+  U_PR_U0,                      //  1  0  0  0  0  0 // No flash read in vector bootloader? Always protect reset
+  U_PR_U0,                      //  1  0  0  0  0  1
+  U_PR_EE_U0,                   //  1  0  0  0  1  0
+  U_PR_EE_U0,                   //  1  0  0  0  1  1
+  U_PR_CE_U0,                   //  1  0  0  1  0  0
+  U_PR_CE_U0,                   //  1  0  0  1  0  1
+  U_PR_EE_CE_U0,                //  1  0  0  1  1  0
+  U_PR_EE_CE_U0,                //  1  0  0  1  1  1
+
+  U_EE_CE_U0_HW,                //  1  0  1  0  0  0 // No flash read in h/w bootloader? Always go big
+  U_EE_CE_U0_HW,                //  1  0  1  0  0  1
+  U_EE_CE_U0_HW,                //  1  0  1  0  1  0
+  U_EE_CE_U0_HW,                //  1  0  1  0  1  1
+  U_EE_CE_U0_HW,                //  1  0  1  1  0  0
+  U_EE_CE_U0_HW,                //  1  0  1  1  0  1
+  U_EE_CE_U0_HW,                //  1  0  1  1  1  0
+  U_EE_CE_U0_HW,                //  1  0  1  1  1  1
 };
 
 static int blcmp(const void *v1, const void *v2) {
@@ -705,8 +730,8 @@ static int blcmp(const void *v1, const void *v2) {
     return cmp;
   if((cmp = !!(f2 & URFEATURE_EE) - !!(f1 & URFEATURE_EE)))
     return cmp;
-  cmp = !!(f2 & URFEATURE_EE) + !!(f2 & URFEATURE_CE) + !!(f2 & URFEATURE_U4)
-      - !!(f1 & URFEATURE_EE) - !!(f1 & URFEATURE_CE) - !!(f1 & URFEATURE_U4);
+  cmp = !!(f2 & URFEATURE_CE) + !!(f2 & URFEATURE_U4)
+      - !!(f1 & URFEATURE_CE) - !!(f1 & URFEATURE_U4);
   if(cmp)
     return cmp;
   if((cmp = !!(f2 & URFEATURE_HW) - !!(f1 & URFEATURE_HW)))
@@ -725,19 +750,19 @@ static int blcmp(const void *v1, const void *v2) {
 int urbootexists(const char *mcu, const char *io, const char *blt, int req_feats) {
   int m, i, b, c;
 
-  for(m=0; m<UL_MCU_N; m++)
+  for(m=0; m < UL_MCU_N; m++)
     if(str_eq(mcus[m], mcu))
       break;
   if(m >= UL_MCU_N)
     return 0;
 
-  for(i=0; i<UL_IOTYPE_N; i++)
+  for(i=0; i < UL_IOTYPE_N; i++)
     if(str_eq(iotypes[i], io))
       break;
   if(i >= UL_IOTYPE_N)
     return 0;
 
-  for(b=0; b<UL_BLTYPE_N; b++)
+  for(b=0; b < UL_BLTYPE_N; b++)
     if(str_eq(bltypes[b], blt))
       break;
   if(b >= UL_BLTYPE_N)
@@ -767,19 +792,19 @@ Urboot_template **urboottemplate(const Avrintel *up, const char *mcu, const char
   int m, i, b;
   Urboot_template **ret = NULL;
 
-  for(m=0; m<UL_MCU_N; m++)
+  for(m=0; m < UL_MCU_N; m++)
     if(str_eq(mcus[m], mcu))
       break;
   if(m >= UL_MCU_N)
     Return("mcu id %s not available for urboot templates", mcu);
 
-  for(i=0; i<UL_IOTYPE_N; i++)
+  for(i=0; i < UL_IOTYPE_N; i++)
     if(str_eq(iotypes[i], io))
       break;
   if(i >= UL_IOTYPE_N)
     Return("io type %s not available for urboot templates", io);
 
-  for(b=0; b<UL_BLTYPE_N; b++)
+  for(b=0; b < UL_BLTYPE_N; b++)
     if(str_eq(bltypes[b], blt))
       break;
   if(b >= UL_BLTYPE_N)
@@ -789,7 +814,7 @@ Urboot_template **urboottemplate(const Avrintel *up, const char *mcu, const char
     Return("unexpected feature request");
   int req_c = urfeat[req_feats];
   // Specific feature set chosen? Then only one bootloader needs decoding and requesting
-  int spec = !showall && (req_ulevel == 0 || req_ulevel == 4) ;
+  int spec = !showall && (req_ulevel <= 0 || req_ulevel == 4) ;
 
   ret = mmt_malloc(sizeof *ret * UL_CONFIG_N);
   *np = 0;
@@ -856,6 +881,8 @@ Urboot_template **urboottemplate(const Avrintel *up, const char *mcu, const char
       if(!((flags/(UR_VBLMASK & -UR_VBLMASK)) & 1) ^ (vecnum == 0))
         if(!silent)
           pmsg_warning("unexpected contradictory HW/vector info");
+      if(update_level == 0)
+        features |= URFEATURE_U0;
       if(update_level == 4)
         features |= URFEATURE_U4;
 
@@ -873,7 +900,7 @@ Urboot_template **urboottemplate(const Avrintel *up, const char *mcu, const char
   }
 
   if(!*np)
-    Return("no urboot template for (%s, %s, %s, 0x%02x, u%d)", mcu, io, blt, req_feats, req_ulevel);
+    Return("no urboot template for (%s, %s, %s, 0x%02x, u%c)", mcu, io, blt, req_feats, req_ulevel >= 0? '0'+req_ulevel: '*');
 
   if(*np == 1 || spec)
     return ret;
@@ -883,11 +910,11 @@ Urboot_template **urboottemplate(const Avrintel *up, const char *mcu, const char
   if(req_feats & URFEATURE_HW)  // _pr never on for h/w bootloaders
     req_feats &= ~URFEATURE_PR;
   for(int k=0; k < *np; k++)    // Requested update level 1..3 is advisory, can match any 1..4
-    if((req_feats & ret[k]->features) == req_feats && !!req_ulevel <= !!ret[k]->update_level)
+    if((req_feats & ret[k]->features) == req_feats && (req_ulevel < 0 || !!req_ulevel == !!ret[k]->update_level))
       ret[k]->match_req = 1, nmatches++;
 
   if(!nmatches)
-    Return("no urboot template matches (%s, %s, %s, 0x%02x, u%d)", mcu, io, blt, req_feats, req_ulevel);
+    Return("no urboot template matches (%s, %s, %s, 0x%02x, u%c)", mcu, io, blt, req_feats, req_ulevel >= 0? '0'+req_ulevel: '*');
 
   qsort(ret, *np, sizeof *ret, blcmp);
 

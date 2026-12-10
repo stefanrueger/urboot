@@ -154,12 +154,16 @@ declare -A config
 # Vector bootloaders
            config[_]="VBL=1                EEPROM=0 CHIP_ERASE=0"
          config[_pr]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=0"
+      config[_pr_u0]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=0 UPDATE_FL=0"
       config[_pr_u4]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=0 UPDATE_FL=4"
       config[_pr_ce]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=1"
+   config[_pr_ce_u0]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=1 UPDATE_FL=0"
    config[_pr_ce_u4]="VBL=1 PROTECTRESET=1 EEPROM=0 CHIP_ERASE=1 UPDATE_FL=4"
       config[_pr_ee]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=0"
+   config[_pr_ee_u0]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=0 UPDATE_FL=0"
    config[_pr_ee_u4]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=0 UPDATE_FL=4"
    config[_pr_ee_ce]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=1"
+config[_pr_ee_ce_u0]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=1 UPDATE_FL=0"
 config[_pr_ee_ce_u4]="VBL=1 PROTECTRESET=1 EEPROM=1 CHIP_ERASE=1 UPDATE_FL=4"
 
 # Hardware supported bootloaders
@@ -170,6 +174,7 @@ if [[ minbootsz[$mcu] -gt 0 ]]; then
   fi
         config[_ee_hw]="VBL=0 EEPROM=1 CHIP_ERASE=0"
      config[_ee_ce_hw]="VBL=0 EEPROM=1 CHIP_ERASE=1"
+  config[_ee_ce_u0_hw]="VBL=0 EEPROM=1 CHIP_ERASE=1 UPDATE_FL=0"
   config[_ee_ce_u4_hw]="VBL=0 EEPROM=1 CHIP_ERASE=1 UPDATE_FL=4"
 fi
 
